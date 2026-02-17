@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Personal Loan Application - Sri Solutions (With Email Notifications)</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Your existing CSS styles here */
+        :root {
+            --primary: #1D5184;
+            --accent: #f59e0b;
+            --success: #10b981;
+            --error: #ef4444;
+        }
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: #f9fafb; }
+        
+        .form-wrapper {
+            max-width: 800px;
+            margin: 40px auto;
+            background: white;
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+        
+        .form-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .form-header h2 {
+            color: var(--primary);
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+        
+        .required { color: var(--error); }
+        
+        .form-submit {
+            width: 100%;
+            padding: 16px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .form-submit:hover {
+            background: #14385E;
+            transform: translateY(-2px);
+        }
+        
+        .form-submit:disabled {
+            background: #9ca3af;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .success-message {
+            display: none;
+            background: var(--success);
+            color: white;
+            padding: 30px;
+            border-radius: 12px;
+            text-align: center;
+            margin-top: 20px;
+        }
+        
+        .success-message.show {
+            display: block;
+        }
+        
+        .success-message h3 {
+            font-size: 24px;
+            margin-bottom: 15px;
+        }
+        
+        .success-message .app-id {
+            background: rgba(255,255,255,0.2);
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 20px;
+            font-weight: 700;
+            margin: 15px 0;
+        }
+        
+        .error-message {
+            display: none;
+            background: var(--error);
+            color: white;
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        
+        .error-message.show {
+            display: block;
+        }
+        
+        .loading-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.7);
+            z-index: 9999;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .loading-overlay.show {
+            display: flex;
+        }
+        
+        .spinner {
+            width: 60px;
+            height: 60px;
+            border: 6px solid rgba(255,255,255,0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        @media (max-width: 768px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="spinner"></div>
+    </div>
+
+    <div class="form-wrapper">
+        <div class="form-header">
+            <h2>Personal Loan Application</h2>
+            <p>Complete the form below and our team will contact you within 24 hours</p>
+        </div>
+        
+        <!-- Error Message -->
+        <div class="error-message" id="errorMessage"></div>
+        
+        <form id="loanForm">
+            <!-- Company Information -->
+            <h3 style="color: var(--primary); margin-bottom: 20px;">Company Information</h3>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Company Name <span class="required">*</span></label>
+                    <input type="text" name="companyName" placeholder="Enter company name" required>
+                </div>
+                <div class="form-group">
+                    <label>Company Type <span class="required">*</span></label>
+                    <select name="companyType" required>
+                        <option value="">Select Company Type</option>
+                        <option value="proprietorship">Proprietorship</option>
+                        <option value="partnership">Partnership</option>
+                        <option value="llp">Limited Liability Partnership (LLP)</option>
+                        <option value="pvt-ltd">Private Limited (Pvt Ltd)</option>
+                        <option value="limited">Public Limited (Limited)</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Location / City <span class="required">*</span></label>
+                    <input type="text" name="location" placeholder="Enter city name" required>
+                </div>
+                <div class="form-group">
+                    <label>Loan Amount Required (₹) <span class="required">*</span></label>
+                    <input type="text" name="loanAmount" placeholder="e.g., 5,00,000" required>
+                </div>
+            </div>
+            
+            <!-- Employment Details -->
+            <h3 style="color: var(--primary); margin: 30px 0 20px;">Employment Details</h3>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Net Salary Per Month (₹) <span class="required">*</span></label>
+                    <input type="text" name="netSalary" placeholder="e.g., 50,000" required>
+                </div>
+                <div class="form-group">
+                    <label>Total Work Experience (Years) <span class="required">*</span></label>
+                    <input type="number" name="workExperience" placeholder="e.g., 5" min="0" required>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label>Existing EMIs Per Month (₹)</label>
+                <input type="text" name="existingEMI" placeholder="e.g., 10,000">
+            </div>
+            
+            <div class="form-group">
+                <label>Loan Purpose</label>
+                <select name="loanPurpose">
+                    <option value="">Select Purpose</option>
+                    <option value="wedding">Wedding Expenses</option>
+                    <option value="travel">Travel / Vacation</option>
+                    <option value="medical">Medical Emergency</option>
+                    <option value="education">Education</option>
+                    <option value="home-renovation">Home Renovation</option>
+                    <option value="debt-consolidation">Debt Consolidation</option>
+                    <option value="others">Others</option>
+                </select>
+            </div>
+            
+            <!-- Personal Details -->
+            <h3 style="color: var(--primary); margin: 30px 0 20px;">Personal Details</h3>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Full Name <span class="required">*</span></label>
+                    <input type="text" name="fullName" placeholder="Enter your full name" required>
+                </div>
+                <div class="form-group">
+                    <label>Contact Number <span class="required">*</span></label>
+                    <input type="tel" name="contactNumber" placeholder="10-digit mobile number" pattern="[0-9]{10}" required>
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Alternative Contact Number</label>
+                    <input type="tel" name="alternateNumber" placeholder="Alternative contact number" pattern="[0-9]{10}">
+                </div>
+                <div class="form-group">
+                    <label>Email Address <span class="required">*</span></label>
+                    <input type="email" name="email" placeholder="your.email@example.com" required>
+                </div>
+            </div>
+            
+            <button type="submit" class="form-submit" id="submitBtn">
+                <i class="fas fa-paper-plane"></i>
+                Submit Application
+            </button>
+        </form>
+        
+        <!-- Success Message -->
+        <div class="success-message" id="successMessage">
+            <i class="fas fa-check-circle" style="font-size: 48px; margin-bottom: 15px;"></i>
+            <h3>Application Submitted Successfully!</h3>
+            <div class="app-id" id="applicationIdDisplay"></div>
+            <p style="margin-top: 15px; font-size: 16px;">
+                ✅ Confirmation email sent to <span id="userEmail"></span><br>
+                📧 Our team will contact you within 24 hours
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        // CONFIGURATION
+        // ============================================================
+        const API_CONFIG = {
+            baseURL: 'http://localhost:3000/api',  // Change to your backend URL
+            submitEndpoint: '/loan-application'
+        };
+
+        // ============================================================
+        // FORM SUBMISSION WITH EMAIL NOTIFICATION
+        // ============================================================
+        document.getElementById('loanForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            // Hide previous messages
+            hideError();
+            document.getElementById('successMessage').classList.remove('show');
+            
+            // Disable submit button
+            const submitBtn = document.getElementById('submitBtn');
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Submitting...';
+            
+            // Show loading overlay
+            showLoading();
+            
+            try {
+                // Collect form data
+                const formData = new FormData(this);
+                const data = Object.fromEntries(formData.entries());
+                
+                // Add loan type identifier
+                data.loanType = 'personal_loan';
+                
+                // Clean phone numbers
+                data.contactNumber = data.contactNumber.replace(/\D/g, '');
+                if (data.alternateNumber) {
+                    data.alternateNumber = data.alternateNumber.replace(/\D/g, '');
+                }
+                
+                console.log('Submitting application:', data);
+                
+                // Make API call
+                const response = await fetch(API_CONFIG.baseURL + API_CONFIG.submitEndpoint, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                // Hide loading
+                hideLoading();
+                
+                if (response.ok && result.success) {
+                    // Show success message
+                    document.getElementById('applicationIdDisplay').textContent = 
+                        `Application ID: ${result.applicationId}`;
+                    document.getElementById('userEmail').textContent = data.email;
+                    
+                    document.getElementById('successMessage').classList.add('show');
+                    document.getElementById('successMessage').scrollIntoView({ 
+                        behavior: 'smooth', 
+                        block: 'center' 
+                    });
+                    
+                    // Reset form
+                    this.reset();
+                    
+                    // Optional: Track with Google Analytics
+                    if (typeof gtag !== 'undefined') {
+                        gtag('event', 'loan_application_submit', {
+                            'loan_type': 'personal_loan',
+                            'application_id': result.applicationId
+                        });
+                    }
+                    
+                    // Re-enable button after 5 seconds
+                    setTimeout(() => {
+                        submitBtn.disabled = false;
+                        submitBtn.innerHTML = '<i class="fas fa-paper-plane"></i> Submit Application';
+                    }, 5000);
+                    
+                } else {
+                    throw new Error(result.message || 'Submission failed');
+                }
+                
+            } catch (error) {
+                hideLoading();
+                console.error('Error submitting form:', error);
+                showError(error.message || 'An error occurred. Please try again or contact support at +91 9700528282');
+                
+                // Re-enable submit button
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="fas fa-paper-plane"></i> Submit Application';
+            }
+        });
+        
+        // ============================================================
+        // UTILITY FUNCTIONS
+        // ============================================================
+        
+        function showLoading() {
+            document.getElementById('loadingOverlay').classList.add('show');
+        }
+        
+        function hideLoading() {
+            document.getElementById('loadingOverlay').classList.remove('show');
+        }
+        
+        function showError(message) {
+            const errorElement = document.getElementById('errorMessage');
+            errorElement.textContent = '❌ ' + message;
+            errorElement.classList.add('show');
+            errorElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        
+        function hideError() {
+            document.getElementById('errorMessage').classList.remove('show');
+        }
+        
+        // ============================================================
+        // PHONE NUMBER VALIDATION
+        // ============================================================
+        document.querySelectorAll('input[type="tel"]').forEach(input => {
+            input.addEventListener('input', function(e) {
+                this.value = this.value.replace(/\D/g, '').slice(0, 10);
+            });
+        });
+        
+        // ============================================================
+        // FORM DRAFT SAVING (Optional)
+        // ============================================================
+        const form = document.getElementById('loanForm');
+        const STORAGE_KEY = 'sri_solutions_personal_loan_draft';
+        
+        // Load saved draft
+        window.addEventListener('DOMContentLoaded', () => {
+            const savedData = localStorage.getItem(STORAGE_KEY);
+            if (savedData) {
+                try {
+                    const data = JSON.parse(savedData);
+                    Object.keys(data).forEach(key => {
+                        const input = form.elements[key];
+                        if (input) input.value = data[key];
+                    });
+                    console.log('Draft loaded');
+                } catch (error) {
+                    console.error('Error loading draft:', error);
+                }
+            }
+        });
+        
+        // Save draft on input
+        let saveTimeout;
+        form.addEventListener('input', () => {
+            clearTimeout(saveTimeout);
+            saveTimeout = setTimeout(() => {
+                const formData = new FormData(form);
+                const data = Object.fromEntries(formData.entries());
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+            }, 1000);
+        });
+        
+        // Clear draft after successful submission
+        form.addEventListener('submit', () => {
+            localStorage.removeItem(STORAGE_KEY);
+        });
+    </script>
+</body>
+</html>
